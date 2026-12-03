@@ -240,7 +240,7 @@ const FORMS = {};
 
 const STATUS_CAMPANHA = { rascunho: 'Rascunho', buscando: 'Buscando', em_aprovacao: 'Em aprovação', convidando: 'Convidando', concluida: 'Concluída', encerrada: 'Encerrada' };
 const corStatus = s => ({ buscando: 'ac', em_aprovacao: 'am', convidando: 'ac', concluida: 'ok' }[s] || '');
-const abaDoPasso = p => ({ criterios: 'briefing', bloco: 'briefing', buscar: 'lista', aguardar: 'lista', aprovar: 'lista', repor: 'lista',
+const abaDoPasso = p => ({ bot: 'bot', criterios: 'briefing', bloco: 'briefing', buscar: 'lista', aguardar: 'lista', aprovar: 'lista', repor: 'lista',
   preparar: 'convites', enviar: 'convites', pausado: 'convites', aguardar_respostas: 'convites', fechar: 'valor', nenhum: 'valor' }[p] || 'lista');
 
 async function telaCampanhas() {
@@ -267,7 +267,7 @@ function cartaoCampanha(c) {
   return `<div class="cartao">
     <div class="item-topo"><span class="item-nome">${esc(c.marca)}</span><span class="chip ${corStatus(c.status)}">${esc(STATUS_CAMPANHA[c.status] || c.status)}</span></div>
     <p class="fraco">${esc(c.titulo || 'Sem título')}</p>
-    <p><small>Meta ${num(c.meta)} · ${num(aprov)} aprovado(s) · ${num(aceitos)} aceite(s)</small></p>
+    <p><small>Meta ${num(c.meta)} · ${c.contagens.bot ? '' : num(aprov) + ' aprovado(s) · '}${num(aceitos)} aceite(s)</small></p>
     ${barra(pct(aceitos, c.meta))}
     <p></p><a class="botao ${c.proximo.passo === 'nenhum' ? '' : 'primario'}" href="#/campanha/${c.id}/${abaDoPasso(c.proximo.passo)}">${esc(c.proximo.texto)}</a>
   </div>`;
@@ -295,12 +295,13 @@ ACOES['campanha-exemplo'] = async () => {
 async function telaCampanha(id, aba, conviteId) {
   const { campanha: c, eventos } = await api('GET', '/api/campanha?id=' + id);
   await taxonomia();
-  const abas = [['briefing', 'Briefing'], ['match', 'Match'], ['lista', 'Lista'], ['convites', 'Convites'], ['valor', 'Valor']];
+  const abas = c.contagens.bot ? [['bot','Bot de campanha'], ['briefing','Briefing'], ['valor','Valor']] : [['briefing', 'Briefing'], ['bot','Bot de campanha'], ['match', 'Match'], ['lista', 'Lista'], ['convites', 'Convites'], ['valor', 'Valor']];
   const cab = `<div class="cabeca"><div><p class="fraco"><a href="#/campanhas">Campanhas</a></p>
       <h1>${esc(c.marca)}</h1><p class="fraco">${esc(c.titulo)}</p></div>
       <div class="linha"><span class="chip ${corStatus(c.status)}">${esc(STATUS_CAMPANHA[c.status] || c.status)}</span>
       <span class="chip ac">Próximo: ${esc(c.proximo.texto)}</span></div></div>
     <nav class="linha abas">${abas.map(([k, r]) => `<a class="botao pequeno ${k === aba ? 'primario' : ''}" href="#/campanha/${id}/${k}">${r}</a>`).join('')}</nav>`;
+  if (aba === 'bot' || (c.contagens.bot && !['briefing','valor'].includes(aba))) return abaBot(c, cab);
   if (aba === 'briefing') return pintar(cab + abaBriefing(c));
   if (aba === 'lista') return abaLista(c, cab);
   if (aba === 'match') return abaMatch(c, cab, new URLSearchParams(location.hash.split('?')[1] || ''));
@@ -328,8 +329,8 @@ function abaBriefing(c) {
     </div>
     <div class="cartao"><h2>Critérios</h2>
       <div class="campo"><label>Nichos</label><div class="linha">${estado.taxonomia.map(n => `<label class="chip ${nichos.has(n.id) ? 'ac' : ''}"><input type="checkbox" name="nichos" value="${esc(n.id)}" ${nichos.has(n.id) ? 'checked' : ''} class="marcador"> ${esc(n.nome)}</label>`).join('')}</div></div>
-      <div class="duas"><div class="campo"><label>Seguidores, mínimo</label><input name="seguidores_min" type="number" min="0" value="${esc(k.seguidores_min ?? 1000)}"></div>
-      <div class="campo"><label>Seguidores, máximo</label><input name="seguidores_max" type="number" min="0" value="${esc(k.seguidores_max ?? 25000)}"></div></div>
+      <div class="duas"><div class="campo"><label>Seguidores, mínimo</label><input name="seguidores_min" type="number" min="0" value="${esc(k.seguidores_min ?? 0)}"></div>
+      <div class="campo"><label>Seguidores, máximo</label><input name="seguidores_max" type="number" min="0" value="${esc(k.seguidores_max ?? 30000)}"></div></div>
       <div class="duas"><div class="campo"><label>Quantidade (meta de aceites)</label><input name="quantidade" type="number" min="1" max="500" value="${esc(k.quantidade ?? 30)}"></div>
       <div class="campo"><label>Prazo de resposta (dias)</label><input name="prazo_resposta_dias" type="number" min="1" max="30" value="${esc(k.prazo_resposta_dias ?? 4)}"></div></div>
       <div class="duas"><div class="campo"><label>UFs (siglas, separadas por vírgula)</label><input name="ufs" value="${esc(lst(k.ufs))}" placeholder="SP, RJ"></div>
@@ -340,7 +341,7 @@ function abaBriefing(c) {
     </div>
   </div>
   <div class="cartao linha"><button class="primario" type="submit">Salvar rascunho</button>
-    <button type="button" data-acao="salvar-e-buscar">Salvar e buscar nomes</button>
+    ${c.contagens.bot ? '' : '<button type="button" data-acao="salvar-e-buscar">Salvar e buscar nomes</button>'}
     <span class="fraco">Nada da sugestão vale até você salvar.</span></div>
   </form>`;
 }
