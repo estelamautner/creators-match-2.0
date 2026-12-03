@@ -122,6 +122,7 @@ function iniciar() {
     orcamento.verificarChave(process.env.MODELO_CLASSIFICACAO || 'claude-haiku-5-5')
       .then(c => console.log('  Chave do Claude: ' + (c.ok === true ? 'OK' : c.ok === false ? 'PROBLEMA' : 'indefinido') + ' · ' + c.motivo));
     require('./lib/rotina').agendar();
+    require('./lib/bot-rotina').agendar();
   });
   return servidor;
 }
