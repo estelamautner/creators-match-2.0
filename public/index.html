@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Creator Match</title>
+<link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+<header class="topo">
+  <a class="marca" href="#/campanhas"><span class="marca-ponto"></span>Creator Match</a>
+  <nav class="nav" id="nav" hidden>
+    <a href="#/campanhas" data-rota="campanhas">Campanhas</a>
+    <a href="#/base" data-rota="base">Base</a>
+    <a href="#/impacto" data-rota="impacto">Impacto</a>
+    <a href="#/usuarios" data-rota="usuarios" data-papel="admin">Usuários</a>
+  </nav>
+  <div class="topo-direita" id="topo-usuario"></div>
+</header>
+<div class="faixa-trava" id="faixa-trava" hidden></div>
+<main class="conteudo" id="conteudo"></main>
+<nav class="nav-celular" id="nav-celular" hidden>
+  <a href="#/campanhas" data-rota="campanhas">Campanhas</a>
+  <a href="#/base" data-rota="base">Base</a>
+  <a href="#/impacto" data-rota="impacto">Impacto</a>
+  <a href="#/usuarios" data-rota="usuarios" data-papel="admin">Usuários</a>
+</nav>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script src="/app.js"></script>
+</body>
+</html>

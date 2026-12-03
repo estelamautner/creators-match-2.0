@@ -1,0 +1,17 @@
+{
+  "name": "creator-match",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Creator Match: para cada campanha de marca, a lista qualificada de microinfluenciadores da base, com o porquê de cada nome, e os convites prontos.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node verificar-ui.js && node --no-warnings servidor.js",
+    "dev": "node --no-warnings servidor.js",
+    "test": "node --no-warnings --test \"test/*.test.js\"",
+    "verificar": "node verificar-ui.js",
+    "semente": "node --no-warnings scripts/semente.js",
+    "usuario": "node --no-warnings scripts/usuario.js"
+  }
+}
