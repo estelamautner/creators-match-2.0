@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Protótipo de descoberta de creators e gestão de campanhas para pequenas empresas.">
+  <title>Creator Match | Descoberta e campanhas</title>
+  <link rel="stylesheet" href="app.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div class="workspace">
+    <aside class="sidebar" aria-label="Navegação da campanha">
+      <div class="brand">
+        <span class="brand-icon" data-icon="logo"></span>
+        <span>Creator<span class="brand-accent">Match</span></span>
+      </div>
+      <div class="side-campaign">
+        <label for="campaign-switch">Campanha atual</label>
+        <div class="campaign-control">
+          <span class="campaign-icon" data-icon="briefcase"></span>
+          <select id="campaign-switch" aria-label="Campanha atual"></select>
+        </div>
+        <button class="button side-new" data-action="new"><span data-icon="plus"></span> Nova campanha</button>
+      </div>
+      <div class="side-nav">
+        <p class="side-label">Fluxo da campanha</p>
+        <nav id="navigation" aria-label="Etapas"></nav>
+      </div>
+      <div class="side-footer">
+        <span class="side-footer-icon" data-icon="shield"></span>
+        <div><strong>Ambiente de teste</strong><small>Perfis e ações simulados</small></div>
+      </div>
+    </aside>
+    <div class="main-area">
+      <header class="topbar">
+        <div class="breadcrumbs" id="breadcrumbs"></div>
+        <div class="top-end">
+          <a class="button compact" href="/">Painel</a>
+          <span class="demo-pill"><span></span> Modo demonstração</span>
+          <span class="workspace-avatar" aria-hidden="true">CM</span>
+        </div>
+      </header>
+      <main id="main" tabindex="-1"></main>
+    </div>
+  </div>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

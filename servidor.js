@@ -18,16 +18,24 @@ const { json, lerCorpo, cabecalhos, ehHttps, ipDe, erro } = require('./lib/http'
 
 const PORTA = Number(process.env.PORT || 4700);
 const PUBLICO = path.join(__dirname, 'public');
-const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
 
 // Arquivos do painel, lidos uma vez no boot.
 function carregarEstaticos() {
   const m = new Map();
-  for (const f of fs.readdirSync(PUBLICO)) {
-    const tipo = TIPOS[path.extname(f)];
-    if (tipo) m.set('/' + f, { tipo, corpo: fs.readFileSync(path.join(PUBLICO, f)) });
+  function carregarPasta(pasta, prefixo) {
+    for (const entrada of fs.readdirSync(pasta, { withFileTypes: true })) {
+      const arquivo = path.join(pasta, entrada.name);
+      const url = prefixo + '/' + entrada.name;
+      if (entrada.isDirectory()) carregarPasta(arquivo, url);
+      if (!entrada.isFile()) continue;
+      const tipo = TIPOS[path.extname(entrada.name)];
+      if (tipo) m.set(url, { tipo, corpo: fs.readFileSync(arquivo) });
+    }
   }
+  carregarPasta(PUBLICO, '');
   m.set('/', m.get('/index.html'));
+  m.set('/demonstracao/', m.get('/demonstracao/index.html'));
   return m;
 }
 
@@ -52,6 +60,10 @@ function criarServidor() {
     const api = url.pathname.startsWith('/api/');
     cabecalhos(req, res, api);
 
+    if (req.method === 'GET' && url.pathname === '/demonstracao') {
+      res.writeHead(308, { location: '/demonstracao/' });
+      return res.end();
+    }
     if (req.method === 'GET' && estaticos.has(url.pathname)) {
       const e = estaticos.get(url.pathname);
       res.writeHead(200, { 'content-type': e.tipo });
@@ -78,7 +90,7 @@ function criarServidor() {
         // sem passar pela checagem do navegador. Freio barato contra CSRF,
         // somado ao cookie SameSite=Lax.
         if (!/^application\/json/i.test(String(req.headers['content-type'] || ''))) throw erro(415, 'Envie JSON.');
-        corpo = await lerCorpo(req);
+        corpo = await lerCorpo(req, rota.limiteCorpo);
       }
       const saida = await rota.fn({ corpo, url, req, res, usuario, ip: ipDe(req), https: ehHttps(req) });
       // headersSent, não writableEnded: a rota de download escreve os

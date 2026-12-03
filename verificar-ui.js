@@ -11,18 +11,22 @@ const { execFileSync } = require('child_process');
 
 const pasta = path.join(__dirname, 'public');
 let falhou = false;
-for (const f of fs.readdirSync(pasta).filter(x => x.endsWith('.js'))) {
-  try {
-    execFileSync(process.execPath, ['--check', path.join(pasta, f)], { stdio: 'pipe' });
-    console.log('Painel: ' + f + ' com sintaxe OK');
-  } catch (e) {
-    falhou = true;
-    console.error('Painel QUEBRADO em ' + f + ':\n' + String(e.stderr || '').split('\n').slice(0, 6).join('\n'));
+for (const diretorio of [pasta, path.join(pasta, 'demonstracao')]) {
+  for (const nome of fs.readdirSync(diretorio).filter(x => x.endsWith('.js'))) {
+    const arquivo = path.join(diretorio, nome);
+    const relativo = path.relative(pasta, arquivo);
+    try {
+      execFileSync(process.execPath, ['--check', arquivo], { stdio: 'pipe' });
+      console.log('Painel: ' + relativo + ' com sintaxe OK');
+    } catch (e) {
+      falhou = true;
+      console.error('Painel QUEBRADO em ' + relativo + ':\n' + String(e.stderr || '').split('\n').slice(0, 6).join('\n'));
+    }
   }
-}
-const html = fs.readFileSync(path.join(pasta, 'index.html'), 'utf8');
-if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(html)) {
-  falhou = true;
-  console.error('Painel: index.html tem script inline. A política de conteúdo bloqueia: mova para public/app.js.');
+  const html = fs.readFileSync(path.join(diretorio, 'index.html'), 'utf8');
+  if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(html)) {
+    falhou = true;
+    console.error('Painel: ' + path.relative(pasta, path.join(diretorio, 'index.html')) + ' tem script inline, bloqueado pela política de conteúdo.');
+  }
 }
 if (falhou) process.exit(1);
