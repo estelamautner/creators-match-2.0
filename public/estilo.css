@@ -159,3 +159,13 @@ a.numero:hover { text-decoration: none; border-color: var(--ac2); }
 .numero.selecionado { border-color: var(--ac); box-shadow: 0 0 0 2px var(--ac-bg); }
 .barra-juntar { position: sticky; top: 58px; z-index: 5; }
 @media (max-width: 720px) { .barra-juntar { top: 52px; } }
+
+.metricas-bot { display: flex; flex-wrap: wrap; gap: 14px 30px; padding: 12px 0 18px; }
+.metricas-bot strong, .metricas-bot small { display: block; }
+.metricas-bot strong { font-size: 1.35rem; }
+.metricas-bot small { color: var(--txt2); }
+.opcao-bot { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
+.opcao-bot input { width: auto; }
+.portal-bot { max-width: 640px; margin: 4vh auto; }
+.portal-bot button { margin: 4px; }
+.condicoes-bot { white-space: pre-line; }

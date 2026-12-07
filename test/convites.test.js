@@ -39,9 +39,17 @@ const conviteDe = criadorId => db.prepare('SELECT * FROM convites WHERE campanha
 
 test('preparar todos: bloco inteiro pelo código, saída e assinatura, sem travessão, travas limpas', async () => {
   const c = await ajuda.entrar(srv.base, vendedor);
+  const aprovados = (await c.pedir('GET', '/api/campanha/convites?id=' + id)).dados.aprovados;
+  const ranking = match.lista(id).find(item => item.decisao === 'aprovado' && item.nota > 0);
+  assert.ok(aprovados.some(pessoa => pessoa.nota === ranking.nota && pessoa.porque === ranking.porque));
   assert.equal((await c.pedir('POST', '/api/campanha/preparar-convites', { id })).status, 200);
   const fim = await require('../lib/rodada').esperar('convites:' + id);
   assert.equal(fim.resultado.preparados, 5);
+  const convitesPreparados = (await c.pedir('GET', '/api/campanha/convites?id=' + id)).dados;
+  assert.deepEqual(convitesPreparados.aprovados, []);
+  const conviteComNota = convitesPreparados.itens.find(item => item.criador_id === ranking.criador_id);
+  assert.equal(conviteComNota.nota, ranking.nota);
+  assert.equal(conviteComNota.porque, ranking.porque);
   for (const cv of db.prepare('SELECT * FROM convites WHERE campanha_id = ?').all(id)) {
     const v = convites.ver(cv.id, vendedor);
     assert.ok(v.texto.includes(BLOCO), 'bloco inteiro');
