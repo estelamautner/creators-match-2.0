@@ -15,6 +15,7 @@ function conviteValido(convite) {
   return objeto(convite) && formato(convite.kind) &&
     ['waiting', 'accepted', 'declined', 'no_reply'].includes(convite.response) &&
     texto(convite.message, 700) && texto(convite.sender, 53) &&
+    (convite.score === undefined || (Number.isInteger(convite.score) && convite.score >= 0 && convite.score <= 100)) &&
     (convite.fulfillment === undefined || (
       convite.response === 'accepted' &&
       ['started', 'confirmed'].includes(convite.fulfillment) &&
@@ -31,6 +32,7 @@ function campanhaValida(campanha) {
   if (!objeto(campanha) || !id(campanha.id) || !formato(campanha.kind)) return false;
   if (!texto(campanha.name, 72) || !texto(campanha.company, 72) ||
       !texto(campanha.handle, 53) || !texto(campanha.reward, 150) ||
+      (campanha.briefing !== undefined && !texto(campanha.briefing, 6000)) ||
       !texto(campanha.topic, 30) || !texto(campanha.city, 40) ||
       !['', 'Instagram', 'TikTok'].includes(campanha.network) ||
       ![5000, 10000, 20000, 30000].includes(campanha.max)) return false;

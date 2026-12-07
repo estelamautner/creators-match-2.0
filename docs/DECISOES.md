@@ -28,6 +28,8 @@ O brief (`docs/brief/`) é a referência. Tudo o que ele pede nas telas, na vali
 
 ## Tomadas
 
+- **07/12/2026, experiência de briefing e convites.** Do [protótipo no Lovable](https://lovable.dev/projects/2dba62ee-1ced-464f-a986-706533e55ac5) entram o briefing em texto livre na primeira tela, o progresso de aceites e a aderência por criador na fila de convites. O [prompt da residência](brief/creator-match-concept-brief.md#part-3--lovable-prompt) continua como referência do fluxo de revisão e reposição. O prompt de extração de critérios em [lib/briefing.js](../lib/briefing.js) orienta a separar objetivo, nicho, marcas, localização da busca e condições operacionais. A nota exibida vem do ranking do Creators Match. No bot de seeding, a descoberta usa a evidência de `#publi`, o teto de 30 mil seguidores e a prioridade para residência na cidade do briefing ou em cidade próxima indicada pela marca. A preparação de convites segue o fluxo de revisão da lista da base ou a autorização de contato do bot, conforme a campanha.
+
 - **27/11/2026, publicação:** o dono deu o "sobe" para o Railway. O primeiro admin nasce pela tela de primeira instalação, com um código de uso único escrito no log, porque `railway run` roda na máquina local e não alcança o volume do servidor.
 
 ## Assumidas por falta de resposta em 26/11/2026

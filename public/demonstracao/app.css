@@ -88,6 +88,7 @@ main:focus { outline: none; }
 .orbit-dot.d3 { top: 53%; left: 88%; width: .32rem; height: .32rem; }
 .panel { background: var(--paper); border: 1px solid var(--line); border-radius: .95rem; padding: 1.18rem; }
 .filters { margin-top: 1.05rem; }
+.filters button[name="saveBriefing"] { margin-top: .75rem; }
 .panel-heading, .section-heading, .page-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
 .panel-heading h2 { display: flex; align-items: center; gap: .5rem; font-size: 1rem; font-weight: 780; }
 .panel-heading h2 svg { color: #507653; }

@@ -240,7 +240,7 @@ const FORMS = {};
 
 const STATUS_CAMPANHA = { rascunho: 'Rascunho', buscando: 'Buscando', em_aprovacao: 'Em aprovação', convidando: 'Convidando', concluida: 'Concluída', encerrada: 'Encerrada' };
 const corStatus = s => ({ buscando: 'ac', em_aprovacao: 'am', convidando: 'ac', concluida: 'ok' }[s] || '');
-const abaDoPasso = p => ({ criterios: 'briefing', bloco: 'briefing', buscar: 'lista', aguardar: 'lista', aprovar: 'lista', repor: 'lista',
+const abaDoPasso = p => ({ bot: 'bot', criterios: 'briefing', bloco: 'briefing', buscar: 'lista', aguardar: 'lista', aprovar: 'lista', repor: 'lista',
   preparar: 'convites', enviar: 'convites', pausado: 'convites', aguardar_respostas: 'convites', fechar: 'valor', nenhum: 'valor' }[p] || 'lista');
 
 async function telaCampanhas() {
@@ -250,15 +250,24 @@ async function telaCampanhas() {
   ]);
   const escalados = escRes.itens;
   pintar(`
-    <div class="cabeca"><div><h1>Campanhas</h1><p class="fraco">Cada campanha mostra o próximo passo. Clique nele para continuar.</p></div>
-      <div class="linha"><button class="primario" data-acao="nova-campanha">Nova campanha</button>
-      ${papelMin('gestor') ? '<button data-acao="campanha-exemplo">Campanha de exemplo</button>' : ''}</div></div>
+    <div class="cabeca"><h1>Campanhas</h1>
+      ${papelMin('gestor') ? '<button data-acao="campanha-exemplo">Campanha de exemplo</button>' : ''}</div>
+    <form class="cartao" data-form="nova-campanha" aria-labelledby="novo-briefing">
+      <h2 id="novo-briefing">Briefing da campanha</h2>
+      <div class="duas">
+        <label class="campo">Marca<input name="marca" required maxlength="120"></label>
+        <label class="campo">Nome da campanha<input name="titulo" maxlength="160" placeholder="Ex. Lançamento de outono"></label>
+      </div>
+      <label class="campo">O que a campanha precisa?
+        <textarea name="briefing" rows="5" placeholder="Descreva o objetivo, os nichos, as redes, as cidades, a meta de aceites e o produto ou experiência oferecida."></textarea>
+      </label>
+      <button class="primario" type="submit">Salvar rascunho e revisar critérios</button>
+    </form>
     ${escalados.length ? `<div class="cartao"><h2>Escalados para você (${escalados.length})</h2>
       ${escalados.map(i => `<div class="item"><div class="item-topo"><span><b>@${esc(i.handle)}</b> ${esc(i.nome)} · ${esc(i.marca)} ${esc(i.titulo)}</span>
         <a class="botao pequeno" href="#/campanha/${i.campanha_id}/lista">Decidir</a></div>
         <p class="fraco">De ${esc(i.de || '?')} em ${quando(i.decidido_em)}: ${esc(i.motivo)}</p></div>`).join('')}</div>` : ''}
-    ${campanhas.length ? `<div class="grade">${campanhas.map(cartaoCampanha).join('')}</div>`
-      : '<div class="cartao vazio">Nenhuma campanha ainda. Crie uma nova ou, para a demonstração, a campanha de exemplo.</div>'}`);
+    ${campanhas.length ? `<h2>Suas campanhas</h2><div class="grade">${campanhas.map(cartaoCampanha).join('')}</div>` : ''}`);
 }
 
 function cartaoCampanha(c) {
@@ -267,20 +276,14 @@ function cartaoCampanha(c) {
   return `<div class="cartao">
     <div class="item-topo"><span class="item-nome">${esc(c.marca)}</span><span class="chip ${corStatus(c.status)}">${esc(STATUS_CAMPANHA[c.status] || c.status)}</span></div>
     <p class="fraco">${esc(c.titulo || 'Sem título')}</p>
-    <p><small>Meta ${num(c.meta)} · ${num(aprov)} aprovado(s) · ${num(aceitos)} aceite(s)</small></p>
+    <p><small>Meta ${num(c.meta)} · ${c.contagens.bot ? '' : num(aprov) + ' aprovado(s) · '}${num(aceitos)} aceite(s)</small></p>
     ${barra(pct(aceitos, c.meta))}
     <p></p><a class="botao ${c.proximo.passo === 'nenhum' ? '' : 'primario'}" href="#/campanha/${c.id}/${abaDoPasso(c.proximo.passo)}">${esc(c.proximo.texto)}</a>
   </div>`;
 }
 
-ACOES['nova-campanha'] = () => janela(`<form data-form="nova-campanha"><h2>Nova campanha</h2>
-  <div class="campo"><label>Marca</label><input name="marca" required maxlength="120"></div>
-  <div class="campo"><label>Título</label><input name="titulo" maxlength="160" placeholder="Ex.: coleção de verão"></div>
-  <div class="linha"><button class="primario" type="submit">Criar em rascunho</button><button type="button" class="fantasma" data-acao="janela-fechar">Cancelar</button></div></form>`);
-
 FORMS['nova-campanha'] = async f => {
-  const r = await api('POST', '/api/campanhas', { marca: f.marca.value, titulo: f.titulo.value });
-  fecharJanela();
+  const r = await api('POST', '/api/campanhas', { marca: f.marca.value, titulo: f.titulo.value, briefing: f.briefing.value });
   location.hash = `#/campanha/${r.id}/briefing`;
 };
 
@@ -295,12 +298,13 @@ ACOES['campanha-exemplo'] = async () => {
 async function telaCampanha(id, aba, conviteId) {
   const { campanha: c, eventos } = await api('GET', '/api/campanha?id=' + id);
   await taxonomia();
-  const abas = [['briefing', 'Briefing'], ['match', 'Match'], ['lista', 'Lista'], ['convites', 'Convites'], ['valor', 'Valor']];
+  const abas = c.contagens.bot ? [['bot','Convites e acompanhamento'], ['briefing','Briefing'], ['valor','Valor']] : [['briefing', 'Briefing'], ['bot','Bot de campanha'], ['match', 'Match'], ['lista', 'Lista'], ['convites', 'Convites'], ['valor', 'Valor']];
   const cab = `<div class="cabeca"><div><p class="fraco"><a href="#/campanhas">Campanhas</a></p>
       <h1>${esc(c.marca)}</h1><p class="fraco">${esc(c.titulo)}</p></div>
       <div class="linha"><span class="chip ${corStatus(c.status)}">${esc(STATUS_CAMPANHA[c.status] || c.status)}</span>
       <span class="chip ac">Próximo: ${esc(c.proximo.texto)}</span></div></div>
     <nav class="linha abas">${abas.map(([k, r]) => `<a class="botao pequeno ${k === aba ? 'primario' : ''}" href="#/campanha/${id}/${k}">${r}</a>`).join('')}</nav>`;
+  if (aba === 'bot' || (c.contagens.bot && !['briefing','valor'].includes(aba))) return abaBot(c, cab);
   if (aba === 'briefing') return pintar(cab + abaBriefing(c));
   if (aba === 'lista') return abaLista(c, cab);
   if (aba === 'match') return abaMatch(c, cab, new URLSearchParams(location.hash.split('?')[1] || ''));
@@ -319,7 +323,7 @@ function abaBriefing(c) {
     <div class="cartao"><h2>Briefing</h2>
       <div class="duas"><div class="campo"><label>Marca</label><input name="marca" value="${esc(c.marca)}" required></div>
       <div class="campo"><label>Título</label><input name="titulo" value="${esc(c.titulo)}"></div></div>
-      <div class="campo"><label>Texto do briefing (como a marca mandou)</label><textarea name="briefing">${esc(c.briefing)}</textarea></div>
+      <label class="campo">Texto do briefing<textarea name="briefing">${esc(c.briefing)}</textarea></label>
       <button type="button" data-acao="sugerir-criterios">Sugerir critérios a partir do texto</button>
       <div id="sugestao"></div>
       <h2 class="espaco">Bloco fixo do convite</h2>
@@ -328,8 +332,8 @@ function abaBriefing(c) {
     </div>
     <div class="cartao"><h2>Critérios</h2>
       <div class="campo"><label>Nichos</label><div class="linha">${estado.taxonomia.map(n => `<label class="chip ${nichos.has(n.id) ? 'ac' : ''}"><input type="checkbox" name="nichos" value="${esc(n.id)}" ${nichos.has(n.id) ? 'checked' : ''} class="marcador"> ${esc(n.nome)}</label>`).join('')}</div></div>
-      <div class="duas"><div class="campo"><label>Seguidores, mínimo</label><input name="seguidores_min" type="number" min="0" value="${esc(k.seguidores_min ?? 1000)}"></div>
-      <div class="campo"><label>Seguidores, máximo</label><input name="seguidores_max" type="number" min="0" value="${esc(k.seguidores_max ?? 25000)}"></div></div>
+      <div class="duas"><div class="campo"><label>Seguidores, mínimo</label><input name="seguidores_min" type="number" min="0" value="${esc(k.seguidores_min ?? 0)}"></div>
+      <div class="campo"><label>Seguidores, máximo</label><input name="seguidores_max" type="number" min="0" value="${esc(k.seguidores_max ?? 30000)}"></div></div>
       <div class="duas"><div class="campo"><label>Quantidade (meta de aceites)</label><input name="quantidade" type="number" min="1" max="500" value="${esc(k.quantidade ?? 30)}"></div>
       <div class="campo"><label>Prazo de resposta (dias)</label><input name="prazo_resposta_dias" type="number" min="1" max="30" value="${esc(k.prazo_resposta_dias ?? 4)}"></div></div>
       <div class="duas"><div class="campo"><label>UFs (siglas, separadas por vírgula)</label><input name="ufs" value="${esc(lst(k.ufs))}" placeholder="SP, RJ"></div>
@@ -340,7 +344,7 @@ function abaBriefing(c) {
     </div>
   </div>
   <div class="cartao linha"><button class="primario" type="submit">Salvar rascunho</button>
-    <button type="button" data-acao="salvar-e-buscar">Salvar e buscar nomes</button>
+    ${c.contagens.bot ? '' : '<button type="button" data-acao="salvar-e-buscar">Salvar e buscar nomes</button>'}
     <span class="fraco">Nada da sugestão vale até você salvar.</span></div>
   </form>`;
 }
@@ -625,16 +629,22 @@ const STATUS_CONVITE = { preparado: ['Preparado', 'am'], aberto: ['Aberto, falta
   recusou: ['Recusou', 'rd'], sem_resposta: ['Sem resposta', ''], encerrado: ['Encerrado', ''] };
 const NOME_CANAL = { whatsapp: 'WhatsApp', email: 'E-mail', instagram: 'Direct do Instagram' };
 
+function aderenciaConvite(nota) {
+  return Number.isFinite(nota)
+    ? `<span class="chip ac">${num(Math.round(nota))}% de aderência</span>`
+    : '<span class="chip">Aderência indisponível</span>';
+}
+
 async function abaConvites(c, cab, conviteId) {
   const [lista, rod] = await Promise.all([api('GET', '/api/campanha/convites?id=' + c.id), api('GET', '/api/rodada?chave=convites:' + c.id)]);
   const p = lista.progresso;
-  const semConvite = c.contagens.aprovados_sem_convite;
+  const semConvite = lista.aprovados.length;
   if (!conviteId) {
     const proximo = lista.itens.find(x => x.lembrar) || lista.itens.find(x => x.status === 'aberto') || lista.itens.find(x => x.status === 'preparado');
     if (proximo) conviteId = proximo.id;
   }
   const topo = `<div class="cartao" id="rodada" hidden></div>
-    <div class="cartao"><div class="item-topo"><h2>${num(p.aceitos)} de ${num(p.meta)} aceites</h2>
+    <div class="cartao"><div class="item-topo"><h2>${num(p.aceitos)} de ${num(p.meta)} aceites · ${num(pct(p.aceitos, p.meta))}% da meta</h2>
       <span class="linha">${semConvite && !rod.rodando ? `<button class="primario" data-acao="preparar-convites" data-id="${c.id}">Preparar ${num(semConvite)} convite(s)</button>` : ''}
       ${p.vagas_abertas ? `<button data-acao="mais-nomes" data-id="${c.id}">Repor ${num(p.vagas_abertas)} vaga(s)</button>` : ''}
       ${lista.itens.length ? `<button class="${p.pausado ? 'primario' : 'perigo'}" data-acao="pausar-convites" data-id="${c.id}" data-pausar="${p.pausado ? 0 : 1}">${p.pausado ? 'Retomar convites' : 'Pausar convites'}</button>` : ''}</span></div>
@@ -642,14 +652,21 @@ async function abaConvites(c, cab, conviteId) {
       ${barra(pct(p.aceitos, p.meta))}
       <p><small>${num(p.por_enviar)} por enviar · ${num(p.aguardando)} aguardando · ${num(p.recusados)} recusaram · ${num(p.sem_resposta)} sem resposta · ${num(p.vagas_abertas)} vaga(s) aberta(s)</small></p>
       <p class="fraco">O sistema não envia nada: ele monta o convite, confere as travas e abre o aplicativo com o texto pronto. Quem envia é você.</p></div>`;
+  const aprovados = semConvite ? `<section class="cartao"><h2>Aprovados para convidar (${num(semConvite)})</h2>
+    ${lista.aprovados.map(x => `<div class="item"><div class="item-topo">
+      <span><b>${esc(x.nome)}</b> <small>@${esc(x.handle)}</small></span>${aderenciaConvite(x.nota)}</div>
+      ${x.porque ? `<small>${esc(x.porque)}</small>` : ''}</div>`).join('')}</section>` : '';
   const tabela = lista.itens.length ? `<div class="cartao"><h2>Convites (${lista.itens.length})</h2>${lista.itens.map(x => {
     const [r, cor] = STATUS_CONVITE[x.status] || [x.status, ''];
     return `<a class="item item-topo convite-linha ${x.id === conviteId ? 'selecionado' : ''}" href="#/campanha/${c.id}/convites/${x.id}">
       <span><b>${esc(x.nome)}</b> <small>@${esc(x.handle)} · ${esc(NOME_CANAL[x.canal] || x.canal)}</small></span>
-      <span class="linha">${x.bloqueios ? `<span class="chip rd">${num(x.bloqueios)} bloqueio(s)</span>` : ''}${x.lembrar ? '<span class="chip am">lembrar hoje</span>' : ''}<span class="chip ${cor}">${esc(r)}</span></span></a>`;
-  }).join('')}</div>` : `<div class="cartao vazio">${semConvite ? 'Há aprovados prontos para receber convite: clique em Preparar.' : 'Aprove nomes na Lista para preparar convites.'}</div>`;
+      <span class="linha">${aderenciaConvite(x.nota)}${x.bloqueios ? `<span class="chip rd">${num(x.bloqueios)} bloqueio(s)</span>` : ''}${x.lembrar ? '<span class="chip am">lembrar hoje</span>' : ''}<span class="chip ${cor}">${esc(r)}</span></span></a>`;
+  }).join('')}</div>` : semConvite ? '' : '<div class="cartao vazio">Aprove nomes na Lista para preparar convites.</div>';
   const item = lista.itens.find(x => x.id === conviteId);
-  pintar(cab + topo + `<div class="grade-2"><div id="convite">${conviteId ? '<div class="cartao vazio">Carregando o convite...</div>' : ''}</div><div>${tabela}</div></div>`);
+  const painel = conviteId
+    ? `<div class="grade-2"><div id="convite"><div class="cartao vazio">Carregando o convite...</div></div><div>${aprovados + tabela}</div></div>`
+    : aprovados + tabela;
+  pintar(cab + topo + painel);
   if (conviteId) await mostrarConvite(conviteId, c, item);
   if (rod.rodando) acompanhar('convites:' + c.id, () => redesenhar());
 }
@@ -660,7 +677,8 @@ async function mostrarConvite(id, c, item) {
   const editavel = ['preparado', 'aberto'].includes(cv.status);
   const [r, cor] = STATUS_CONVITE[cv.status] || [cv.status, ''];
   let html = `<div class="cartao" data-convite="${cv.id}" data-campanha="${c.id}" data-ficticio="${v.ficticio ? 1 : 0}">
-    <div class="item-topo"><h2>${esc(v.criador.nome)} <small><a href="#/criador/${v.criador.id}">@${esc(v.criador.handle)}</a></small></h2><span class="chip ${cor}">${esc(r)}</span></div>
+    <div class="item-topo"><h2>${esc(v.criador.nome)} <small><a href="#/criador/${v.criador.id}">@${esc(v.criador.handle)}</a></small></h2><span class="linha">${aderenciaConvite(item?.nota)}<span class="chip ${cor}">${esc(r)}</span></span></div>
+    ${item?.porque ? `<p class="porque">${esc(item.porque)}</p>` : ''}
     ${v.ficticio ? '<div class="aviso">Criador fictício da semente: o convite não abre em aplicativo nenhum. Serve para a demonstração.</div>' : ''}
     <div id="travas">${travasHtml(v)}</div>`;
   if (editavel) {

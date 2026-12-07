@@ -42,4 +42,8 @@ test('a demonstração carrega seus arquivos e guarda campanhas por usuário', a
   t.after(reiniciado.fechar);
   const outraSessao = await ajuda.entrar(reiniciado.base, pessoa);
   assert.deepEqual((await outraSessao.pedir('GET', destino)).dados, { versao: 1, estado });
+  campanha.briefing = 'Brunch com creators locais de gastronomia.';
+  campanha.invites.luiza.score = 94;
+  assert.deepEqual((await outraSessao.pedir('PUT', destino, { versao: 1, estado })).dados, { versao: 2 });
+  assert.deepEqual((await primeira.pedir('GET', destino)).dados, { versao: 2, estado });
 });

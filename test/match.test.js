@@ -109,6 +109,17 @@ test('critérios a partir do texto do briefing voltam como sugestão', async () 
   assert.equal(sim.chamadas.at(-1).model, 'claude-sonnet-5-5');
 });
 
+test('o briefing enviado na criação fica salvo no rascunho para revisão', async () => {
+  const c = await ajuda.entrar(srv.base, vendedor);
+  const texto = 'Convidar creators de moda sustentável de São Paulo para visitar a loja.';
+  const novo = await c.pedir('POST', '/api/campanhas', { marca: 'Brechó Humano', titulo: 'Nova coleção', briefing: texto });
+  assert.equal(novo.status, 200);
+  const { campanha } = (await c.pedir('GET', '/api/campanha?id=' + novo.dados.id)).dados;
+  assert.equal(campanha.briefing, texto);
+  assert.equal(campanha.status, 'rascunho');
+  assert.deepEqual(campanha.criterios, {});
+});
+
 test('critérios inválidos são recusados com a lista de problemas', () => {
   assert.throws(() => briefing.validarCriterios({ nichos: ['nao_existe'], seguidores_min: 9, seguidores_max: 1, quantidade: 0 }),
     e => e.status === 400 && e.extra.problemas.length === 3);

@@ -31,6 +31,7 @@ const networks = ['Instagram', 'TikTok'];
 const sample = {
   id: 'brunch', name: 'Brunch de lançamento', company: 'Flor de Lima', handle: '@flordelima.demo',
   reward: 'Brunch para duas pessoas no café Flor de Lima', kind: 'servico',
+  briefing: 'Apresentar o brunch do café Flor de Lima a creators de gastronomia de São Paulo. Convidar pelo Instagram para uma experiência para duas pessoas, com publicação opcional.',
   topic: 'Gastronomia', city: 'São Paulo', network: 'Instagram', max: 30000, selected: [], invites: {}
 };
 
@@ -237,8 +238,9 @@ function matches(criteria) {
   return creators.map(creator => qualify(creator, criteria)).filter(result => result.eligible).sort(comparators[sort]);
 }
 
-function scorePill(score) {
-  return '<span class="score" title="Aderência ao briefing">' + icon('spark') + score + '%</span>';
+function scorePill(score, label = 'Aderência ao briefing') {
+  return '<span class="score" title="' + h(label) + '" aria-label="' + h(label) + ': ' + h(score) + '%">' +
+    icon('spark') + h(score) + '%</span>';
 }
 
 function creatorFacts(creator) {
@@ -292,18 +294,28 @@ function discover() {
       <span class="orbit-spark">${icon('spark')}</span><span class="orbit-dot"></span><span class="orbit-dot d2"></span><span class="orbit-dot d3"></span>
     </div>
   </section>
-  <section class="panel filters" aria-labelledby="filters-title">
-    <div class="panel-heading"><h2 id="filters-title">${icon('sliders')} Critérios de descoberta</h2>
-      ${button('Editar campanha', 'edit', 'edit', 'text compact')}
-    </div>
-    <form id="filter-form" class="filter-grid" data-form="filters">
+  <form id="filter-form" data-form="filters">
+    <section class="panel filters" aria-labelledby="briefing-title">
+      <div class="panel-heading"><h2 id="briefing-title">Briefing da campanha</h2>
+        ${button('Editar campanha', 'edit', 'edit', 'text compact')}
+      </div>
+      <label class="field"><span>O que a campanha precisa?</span>
+        <textarea name="briefing" maxlength="6000" rows="4" placeholder="Descreva o objetivo, o perfil de creator e a experiência oferecida.">${h(criteria.briefing)}</textarea>
+        <small>Na demonstração, os filtros abaixo orientam a busca.</small>
+      </label>
+      <button class="button compact" type="submit" name="saveBriefing">Salvar briefing</button>
+    </section>
+    <section class="panel filters" aria-labelledby="filters-title">
+      <div class="panel-heading"><h2 id="filters-title">${icon('sliders')} Critérios de descoberta</h2></div>
+      <div class="filter-grid">
       ${field('topic','Nicho',criteria.topic,[['','Todos os nichos'],...topics])}
       ${field('city','Cidade ou região',criteria.city,[['','Todas as cidades'],...cities])}
       ${field('network','Rede social',criteria.network,[['','Todas as redes'],...networks])}
       ${field('max','Seguidores',criteria.max,[5000,10000,20000,30000].map(n => [n, 'Até ' + n/1000 + ' mil']))}
-      <button class="button primary" type="submit">${icon('search')} Buscar perfis</button>
-    </form>
-  </section>
+        <button class="button primary" type="submit" name="search">${icon('search')} Buscar perfis</button>
+      </div>
+    </section>
+  </form>
   <section aria-labelledby="results-title">
     <div class="section-heading">
       <div><h2 id="results-title">Creators recomendados</h2><p>${results.length} ${results.length === 1 ? 'perfil encontrado' : 'perfis encontrados'} na busca simulada fora da base.</p></div>
@@ -325,6 +337,12 @@ function inviteStatus(record) {
   return '<span class="status ' + style + '">' + statusNames[record.response] + '</span>';
 }
 
+function inviteScore(creator, record) {
+  return Number.isInteger(record?.score)
+    ? scorePill(record.score, 'Aderência ao registrar o convite')
+    : scorePill(qualify(creator, campaign()).score, 'Aderência ao briefing atual');
+}
+
 function invitePage() {
   const queue = selected().map(profile);
   const records = inviteRows();
@@ -337,13 +355,13 @@ function invitePage() {
   content += notice('Canal simulado. A parceria oferece produto ou serviço sem cachê e sem compromisso de postagem.', 'shield');
   if (queue.length) {
     content += '<h2 class="tracker-title">Prontos para convidar (' + queue.length + ')</h2><div class="stack">' + queue.map(creator =>
-      '<article class="panel row">' + creatorIdentity(creator, 'small') + '<div class="row-actions">' +
+      '<article class="panel row">' + creatorIdentity(creator, 'small') + inviteScore(creator) + '<div class="row-actions">' +
       button('Remover', 'toggle', null, 'text compact', {id:creator.id}) +
       button('Preparar convite', 'compose', 'message', 'primary compact', {id:creator.id}) + '</div></article>').join('') + '</div>';
   }
   if (records.length) {
     content += '<h2 class="tracker-title">Histórico de convites (' + records.length + ')</h2><div class="stack">' +
-      records.map(({creator,record}) => '<article class="panel row">' + creatorIdentity(creator, 'small') +
+      records.map(({creator,record}) => '<article class="panel row">' + creatorIdentity(creator, 'small') + inviteScore(creator,record) +
       '<div class="stage-info">' + inviteStatus(record) + '<small>' + h(record.sender) + ' via ' + creator.network + '</small></div><div class="row-actions">' +
       button('Ver mensagem', 'message', null, 'compact', {id:creator.id}) +
       (record.response === 'waiting' ? button('Simular resposta', 'respond', null, 'soft compact', {id:creator.id}) : '') +
@@ -484,7 +502,7 @@ function creatorProfile(id) {
 }
 
 function campaignForm(edit) {
-  const item = edit ? campaign() : {...sample, name:'', company:'', handle:'', reward:'', kind:'produto', network:''};
+  const item = edit ? campaign() : {...sample, name:'', company:'', handle:'', reward:'', briefing:'', kind:'produto', network:''};
   const context = '<div class="form-grid">' +
     '<div class="wide">' + input('name','Nome da campanha',item.name,'required maxlength="72" placeholder="Ex. Lançamento de outono"') + '</div>' +
     input('company','Nome da empresa',item.company,'required maxlength="72" placeholder="Ex. Flor de Lima"') +
@@ -493,7 +511,8 @@ function campaignForm(edit) {
     field('topic','Nicho',item.topic,[['','Todos os nichos'],...topics]) +
     field('city','Cidade ou região',item.city,[['','Todas as cidades'],...cities]) +
     field('network','Rede social',item.network,[['','Todas as redes'],...networks]) +
-    '<div class="wide">' + input('reward','Produto ou experiência oferecida',item.reward,'required maxlength="150"') + '</div></div>' +
+    '<div class="wide">' + input('reward','Produto ou experiência oferecida',item.reward,'required maxlength="150"') + '</div>' +
+    '<label class="field wide"><span>Briefing</span><textarea name="briefing" rows="4" maxlength="6000">' + h(item.briefing) + '</textarea></label></div>' +
     notice('Modelo da campanha: sem cachê e sem garantia de postagem.');
   openDialog(edit ? 'Editar campanha' : 'Nova campanha',context,{form:'campaign',id:edit ? item.id : '',submit:edit ? 'Salvar campanha' : 'Criar campanha'});
 }
@@ -510,14 +529,14 @@ function compose(creator) {
   const offer = 'Olá, ' + firstName + '! Aqui é a equipe da ' + item.company + '. Gostaríamos de ' + target +
     ' na campanha ' + item.name + ': ' + item.reward +
     '. A parceria é sem cachê e sem obrigação de postar. Você topa?';
-  openDialog('Preparar convite', messageBox(creator,item.handle) +
+  openDialog('Preparar convite', messageBox(creator,item.handle) + '<p>' + inviteScore(creator) + '</p>' +
     '<label class="field"><span>Mensagem do convite</span><textarea name="message" required maxlength="700" rows="5">' +
     h(offer) + '</textarea></label>' + notice('Ao simular o convite, ele será registrado apenas nesta campanha.', 'shield'),
     {form:'invite',id:creator.id,submit:'Simular envio'});
 }
 
 function savedMessage(creator, record) {
-  openDialog('Convite simulado',messageBox(creator,record.sender) +
+  openDialog('Convite simulado',messageBox(creator,record.sender) + '<p>' + inviteScore(creator,record) + '</p>' +
     '<div class="post-example"><strong>Mensagem registrada</strong><p>' + h(record.message).replace(/\n/g,'<br>') +
     '</p></div>' + inviteStatus(record));
 }
@@ -658,11 +677,15 @@ document.addEventListener('submit', event => {
   let message;
   const item = campaign();
   if (kind === 'filters') {
-    Object.assign(item, {topic:data.get('topic'),city:data.get('city'),network:data.get('network'),max:Number(data.get('max'))});
+    const onlyBriefing = event.submitter?.name === 'saveBriefing';
+    item.briefing = data.get('briefing').trim();
+    if (!onlyBriefing) {
+      Object.assign(item, {topic:data.get('topic'),city:data.get('city'),network:data.get('network'),max:Number(data.get('max'))});
+    }
     save();
     render();
-    $('#filter-form button').focus({preventScroll:true});
-    showToast('Recomendações atualizadas.');
+    $(onlyBriefing ? '#filter-form button[name="saveBriefing"]' : '#filter-form button[name="search"]').focus({preventScroll:true});
+    showToast(onlyBriefing ? 'Briefing salvo.' : 'Recomendações atualizadas.');
     return;
   }
   if (kind === 'campaign') {
@@ -675,7 +698,7 @@ document.addEventListener('submit', event => {
     const reward = readRequired(form,data,'reward');
     if (!reward) return;
     const change = {
-      name, company, handle:handle.startsWith('@') ? handle : '@' + handle, reward,
+      name, company, handle:handle.startsWith('@') ? handle : '@' + handle, reward, briefing:data.get('briefing').trim(),
       kind:data.get('kind'), topic:data.get('topic'),city:data.get('city'),network:data.get('network')
     };
     if (id) {
@@ -694,7 +717,7 @@ document.addEventListener('submit', event => {
     if (!selected().includes(id)) return;
     const draft = readRequired(form,data,'message');
     if (!draft) return;
-    item.invites[id] = {response:'waiting',message:draft,sender:item.handle,kind:item.kind};
+    item.invites[id] = {response:'waiting',message:draft,sender:item.handle,kind:item.kind,score:qualify(profile(id),item).score};
     item.selected = item.selected.filter(value => value !== id);
     message = 'Convite simulado registrado.';
   }
